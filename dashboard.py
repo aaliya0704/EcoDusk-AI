@@ -1,13 +1,89 @@
-import os  # <-- NEW: For reading environment configurations
+import os  # For reading environment configurations
 from datetime import datetime
 
 import altair as alt
 import classifier
 import database  # Permanent storage layer
-from dotenv import load_dotenv  # <-- NEW: For loading the .env file
+from dotenv import load_dotenv  # For loading the .env file
 import pandas as pd
 import requests
 import streamlit as st
+
+
+# Helper function 1-----------------------------------------------------------------------------------------------
+@st.cache_data(ttl=60)
+def fetch_multi_cloud_summary():
+    """Fetches multi-cloud aggregation metrics from FastAPI backend."""
+    try:
+        response = requests.get(
+            "http://127.0.0.1:8000/api/v1/multi-cloud-summary", timeout=5
+        )
+        if response.status_code == 200:
+            return response.json()
+    except Exception as e:
+        st.warning(f"⚠️ Multi-Cloud API offline. Using cached state. ({e})")
+
+    # Standard Fallback Data
+    return {
+        "providers": {
+            "AWS": {
+                "total_carbon_tons": 145.0,
+                "infrastructure_spend_usd": 4200.0,
+                "active_workloads": 12,
+            },
+            "Azure": {
+                "total_carbon_tons": 83.0,
+                "infrastructure_spend_usd": 2850.0,
+                "active_workloads": 8,
+            },
+            "GCP": {
+                "total_carbon_tons": 52.0,
+                "infrastructure_spend_usd": 1600.0,
+                "active_workloads": 5,
+            },
+        },
+        "aggregate_totals": {
+            "total_carbon_tons": 280.0,
+            "total_spend_usd": 8650.0,
+            "total_workloads": 25,
+        },
+    }
+
+
+# Helper function 2------------------------------------------------------------------------------------------------------------
+
+
+@st.cache_data(ttl=60)
+def fetch_finops_recommendations():
+    """Fetches AI FinOps and Carbon optimization recommendations from FastAPI."""
+    try:
+        response = requests.get(
+            "http://127.0.0.1:8000/api/v1/recommendations", timeout=5
+        )
+        if response.status_code == 200:
+            return response.json()
+    except Exception as e:
+        st.warning(f"⚠️ Recommendations API offline. Using cached state. ({e})")
+
+    # Standard Fallback Data
+    return {
+        "total_potential_savings_usd": 1058.00,
+        "total_potential_carbon_saved_kg": 176.72,
+        "recommendations": [
+            {
+                "resource_id": "i-0a8f9c123b456789a",
+                "resource_name": "VM-prod-analytics-14",
+                "provider": "AWS",
+                "category": "Right-Sizing",
+                "issue_description": "Averaged only 5.8% CPU utilization over the last 30 days.",
+                "recommended_action": "Downsize instance from EC2 (t3.2xlarge) to a smaller instance family.",
+                "monthly_savings_usd": 208.0,
+                "monthly_carbon_saved_kg": 41.58,
+                "action_code": "DOWNSIZE_VM",
+            }
+        ],
+    }
+
 
 # Load environment variables
 load_dotenv()
@@ -17,7 +93,7 @@ BACKEND_URL = os.getenv("ECOOPS_CORE_API_URL", "http://localhost:8000")
 
 st.set_page_config(page_title="EcoOps AI Dashboard", page_icon="🌱", layout="wide")
 
-st.title("🌱 EcoOps AI - Enterprise Sustainability Portal")
+st.title("🌱 EcoDusk AI - Enterprise Sustainability Portal")
 st.markdown(
     "Automating clean computing and reducing enterprise Scope 3 carbon footprints."
 )
@@ -31,11 +107,13 @@ best_hour = 0
 
 try:
     # 1. Fetch current live telemetry using secure environment routing
-    grid_response = requests.get(f"{BACKEND_URL}/api/v1/grid-status").json()
+    grid_response = requests.get(
+        f"{BACKEND_URL}/api/v1/grid-status"
+    ).json()  # Relates to the 2nd endpoint
     current_intensity = grid_response["carbon_intensity"]
 
     # 2. Pass the real-world intensity directly using environment routing
-    ai_response = requests.get(
+    ai_response = requests.get(  # Relates to the 3rd endpoint
         f"{BACKEND_URL}/api/v1/ai-recommendation?current_live_intensity={current_intensity}"
     ).json()
 
@@ -104,6 +182,10 @@ with st.form("task_scheduler_form"):
         "Enter Cloud Job Name:",
         value="Run regular batch backup of historical user analytics databases",
     )
+    selected_provider = st.selectbox(
+        "Target Cloud Provider:",
+        ["AWS (Amazon Web Services)", "Microsoft Azure", "GCP (Google Cloud Platform)"],
+    )
     developer_group = st.selectbox(
         "Engineering Team Cluster:",
         ["Data Science Core", "DevOps Infrastructure", "QA Automation Testing"],
@@ -153,7 +235,119 @@ with st.form("task_scheduler_form"):
 
             st.write(f"*AI Contextual Reasoning:* {reason}")
 
-# DISPLAY HISTORIC AUDIT LOG TABLE
+# 🌐 MULTI-CLOUD CARBON FOOTPRINT SECTION
+st.write("---")
+st.subheader("🌐 Multi-Cloud Carbon & Infrastructure Footprint")
+
+# Fetch data from FastAPI
+multi_cloud_data = fetch_multi_cloud_summary()
+providers = multi_cloud_data.get("providers", {})
+
+# 1. Top High-Level Metrics Across All Clouds
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.metric(
+        label="AWS Total Carbon",
+        value=f"{providers.get('AWS', {}).get('total_carbon_tons', 0)} Tons CO₂e",
+        delta="12 Active Workloads",
+    )
+with col2:
+    st.metric(
+        label="Azure Total Carbon",
+        value=f"{providers.get('Azure', {}).get('total_carbon_tons', 0)} Tons CO₂e",
+        delta="8 Active Workloads",
+    )
+with col3:
+    st.metric(
+        label="GCP Total Carbon",
+        value=f"{providers.get('GCP', {}).get('total_carbon_tons', 0)} Tons CO₂e",
+        delta="5 Active Workloads",
+    )
+
+# 2. Visual Comparative Bar Chart
+st.markdown("#### 📊 Comparative Cloud Provider Footprint")
+
+chart_data = pd.DataFrame(
+    [
+        {
+            "Provider": "AWS",
+            "Carbon Emission (Tons)": providers.get("AWS", {}).get(
+                "total_carbon_tons", 0
+            ),
+            "Spend ($)": providers.get("AWS", {}).get("infrastructure_spend_usd", 0),
+        },
+        {
+            "Provider": "Azure",
+            "Carbon Emission (Tons)": providers.get("Azure", {}).get(
+                "total_carbon_tons", 0
+            ),
+            "Spend ($)": providers.get("Azure", {}).get("infrastructure_spend_usd", 0),
+        },
+        {
+            "Provider": "GCP",
+            "Carbon Emission (Tons)": providers.get("GCP", {}).get(
+                "total_carbon_tons", 0
+            ),
+            "Spend ($)": providers.get("GCP", {}).get("infrastructure_spend_usd", 0),
+        },
+    ]
+)
+
+# Render Bar Chart
+st.bar_chart(
+    chart_data,
+    x="Provider",
+    y="Carbon Emission (Tons)",
+    color="Provider",
+    use_container_width=True,
+)
+
+# Rendering FinOps and Carbon Recommendations section---------------------------------------------------------------
+
+st.write("---")
+st.subheader("💡 AI Resource Optimization & FinOps Engine")
+
+rec_data = fetch_finops_recommendations()
+total_savings = rec_data.get("total_potential_savings_usd", 0)
+total_carbon_saved = rec_data.get("total_potential_carbon_saved_kg", 0)
+
+# Summary Banner
+banner_col1, banner_col2 = st.columns(2)
+with banner_col1:
+    st.info(f"💵 **Potential Monthly Cost Savings:** ${total_savings:,.2f}")
+with banner_col2:
+    st.success(
+        f"🌱 **Potential Monthly Carbon Reduction:** {total_carbon_saved:,.2f} kg CO₂e"
+    )
+
+st.markdown("#### Actionable Optimization Opportunities")
+
+# Render each recommendation as a card
+for rec in rec_data.get("recommendations", []):
+    with st.expander(
+        f"🔹 [{rec['provider']}] {rec['category']}: {rec['resource_name']}",
+        expanded=True,
+    ):
+        col_a, col_b, col_c = st.columns([2, 1, 1])
+
+        with col_a:
+            st.write(f"**Issue:** {rec['issue_description']}")
+            st.write(f"**Recommendation:** {rec['recommended_action']}")
+            st.caption(f"Resource ID: `{rec['resource_id']}`")
+
+        with col_b:
+            st.metric(
+                label="Est. Monthly Savings",
+                value=f"${rec['monthly_savings_usd']:,.2f}",
+            )
+
+        with col_c:
+            st.metric(
+                label="Est. Carbon Reduction",
+                value=f"{rec['monthly_carbon_saved_kg']} kg CO₂e",
+            )
+
+# 📜 DISPLAY HISTORIC AUDIT LOG TABLE & SUMMARY----------------------------------------------------------------------
 st.write("---")
 st.subheader("📜 Enterprise Core Green Audit Logs")
 st.markdown(
@@ -163,8 +357,8 @@ st.markdown(
 # Pull live logs from our database file
 raw_logs = database.get_all_logs()
 
-if raw_logs:
-    # Format database rows into a clean, searchable visual data grid table
+if raw_logs:  # if there are any records inside the raw_logs -> the if condition becomes True -> if block is executed.
+    # Format database rows into a clean visual data grid table
     log_df = pd.DataFrame(
         raw_logs,
         columns=[
@@ -177,16 +371,12 @@ if raw_logs:
         ],
     )
 
-    # ─── FEATURE F: EXECUTIVE ANALYTICS SUMMARY SCREEN ───
     st.write("---")
     st.subheader("📊 Executive Carbon & Financial Compliance Summary (30-Day View)")
     st.markdown(
         "Cumulative multi-tenant infrastructure metrics translating grid deferrals into corporate ESG capital values."
     )
 
-    # Mathematical conversion metrics for enterprise computing scaling
-    # Assuming a standard cloud batch baseline of 0.45 Tons of CO2 per continuous cluster run
-    # Assuming an average standard infrastructure server run costs $12.50 in compute hour billing
     total_delayed_tasks = len(log_df[log_df["AI Classification"] == "Delay-Tolerant"])
 
     total_co2_offset = round(total_delayed_tasks * 0.45, 2)
