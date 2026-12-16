@@ -9,11 +9,14 @@ from fastapi import FastAPI, HTTPException
 import numpy as np
 from pydantic import BaseModel
 import requests
+from finops_engine import FinOpsEngine
 
 # Load environment mappings at application startup
 load_dotenv()
 
-app = FastAPI(title="EcoOps AI - Unified Core Engine")
+app = FastAPI(
+    title="EcoDusk AI - Unified Core Engine"
+)  # This creates a FastAPI application
 
 # Read the URL securely from the environment with a backup fallback
 GRID_API_URL = os.getenv(
@@ -37,7 +40,7 @@ class AIRecommendation(BaseModel):
 
 @app.get("/")
 def root():
-    return {"status": "EcoOps AI Integrated Core Operational"}
+    return {"status": "EcoDusk AI Integrated Core Operational"}
 
 
 @app.get("/api/v1/grid-status", response_model=GridMetric)
@@ -114,3 +117,94 @@ def get_ai_scheduling_prediction(current_live_intensity: float = 310.0):
         raise HTTPException(
             status_code=500, detail=f"AI Engine Inference Failure: {str(e)}"
         )
+
+
+# --- Multi-Cloud Provider Mappings & Aggregation ---
+
+CLOUD_PROVIDERS = {
+    "AWS": {
+        "regions": [
+            "us-east-1 (N. Virginia)",
+            "eu-west-1 (Ireland)",
+            "ap-south-1 (Mumbai)",
+        ],
+        "base_intensity_factor": 1.15,  # Relative multiplier for simulation
+        "color": "#FF9900",
+    },
+    "Azure": {
+        "regions": [
+            "eastus (Virginia)",
+            "westeurope (Netherlands)",
+            "centralindia (Pune)",
+        ],
+        "base_intensity_factor": 0.92,
+        "color": "#0089D6",
+    },
+    "GCP": {
+        "regions": [
+            "us-central1 (Iowa)",
+            "europe-west1 (Belgium)",
+            "asia-south1 (Mumbai)",
+        ],
+        "base_intensity_factor": 0.78,
+        "color": "#4285F4",
+    },
+}
+
+
+@app.get("/api/v1/multi-cloud-summary")
+async def get_multi_cloud_summary():
+    """
+    Returns aggregated carbon emission and workload metrics broken down by Cloud Provider.
+    """
+    # Simulated breakdown matching your target architecture metrics
+    return {
+        "status": "success",
+        "providers": {
+            "AWS": {
+                "total_carbon_tons": 145.0,
+                "infrastructure_spend_usd": 4200.0,
+                "active_workloads": 12,
+                "primary_region": "us-east-1",
+            },
+            "Azure": {
+                "total_carbon_tons": 83.0,
+                "infrastructure_spend_usd": 2850.0,
+                "active_workloads": 8,
+                "primary_region": "westeurope",
+            },
+            "GCP": {
+                "total_carbon_tons": 52.0,
+                "infrastructure_spend_usd": 1600.0,
+                "active_workloads": 5,
+                "primary_region": "us-central1",
+            },
+        },
+        "aggregate_totals": {
+            "total_carbon_tons": 280.0,
+            "total_spend_usd": 8650.0,
+            "total_workloads": 25,
+        },
+    }
+
+
+finops_analyzer = FinOpsEngine()   # here we create the constructor of the FinOpsEngine class -> as soon as we create the instance the __init__() is called from the finOpsEngine .py module -> from this point the programs heads into finopsengine.py module and executes it and then comes back here
+
+
+@app.get("/api/v1/recommendations")
+async def get_optimization_recommendations():
+    """
+    Returns AI-generated FinOps cost and carbon optimization recommendations.
+    """
+    recs = finops_analyzer.analyze_resources()  # here main.py is calling the finops_analyzer.analyze_resources() from finops_engine.py
+
+    total_savings_usd = sum(r["monthly_savings_usd"] for r in recs)
+    total_carbon_saved_kg = sum(r["monthly_carbon_saved_kg"] for r in recs)
+
+    return {
+        "status": "success",
+        "total_recommendations": len(recs),
+        "total_potential_savings_usd": total_savings_usd,
+        "total_potential_carbon_saved_kg": total_carbon_saved_kg,
+        "recommendations": recs,
+    }

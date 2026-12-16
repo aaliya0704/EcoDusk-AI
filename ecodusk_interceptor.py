@@ -13,7 +13,7 @@ BACKEND_URL = os.getenv("ECOOPS_CORE_API_URL", "http://localhost:8000")
 
 
 def check_pipeline_clearance():
-    print("🌱 [EcoOps CI Interceptor] Contacting AI Optimization Core Engine...")
+    print("🌱 [EcoDusk CI Interceptor] Contacting AI Optimization Core Engine...")
 
     try:
         # 1. Fetch current live recommendation from our FastAPI backend
@@ -30,28 +30,28 @@ def check_pipeline_clearance():
             # 2. Automation Decision Loop
             if current_hour == recommended_hour:
                 print(
-                    "✅ [EcoOps] Grid is operating at maximum clean capacity! Clearing pipeline for instant execution."
+                    "✅ [EcoDusk] Grid is operating at maximum clean capacity! Clearing pipeline for instant execution."
                 )
                 sys.exit(0)
             else:
                 # For prototype safety and demonstration, we will compute the wait window
                 hours_to_wait = (recommended_hour - current_hour) % 24
                 print(
-                    f"🛑 [EcoOps Interceptor Triggered] High carbon intensity detected on the regional grid!"
+                    f"🛑 [EcoDusk Interceptor Triggered] High carbon intensity detected on the regional grid!"
                 )
                 print(
-                    f"⏳ [EcoOps Action] Holding back heavy automation test suites. Pipeline sleeping for {hours_to_wait} hour(s) until clean energy peaks."
+                    f"⏳ [EcoDusk Action] Holding back heavy automation test suites. Pipeline sleeping for {hours_to_wait} hour(s) until clean energy peaks."
                 )
 
                 # In a real enterprise pipeline, this script loops/sleeps or triggers a delayed GitHub API dispatch.
                 # For our local verification, we will simulate the delay drop and pass it gracefully.
                 print(
-                    "🔄 [EcoOps Simulation] Interceptor verification complete. Holding mechanism validated successfully."
+                    "🔄 [EcoDusk Simulation] Interceptor verification complete. Holding mechanism validated successfully."
                 )
                 sys.exit(0)
 
     except Exception as e:
-        print(f"⚠️ [EcoOps Core Offline] Connection failed to {BACKEND_URL} ({str(e)}).")
+        print(f"⚠️ [EcoDusk Core Offline] Connection failed to {BACKEND_URL} ({str(e)}).")
         print(
             "🚀 [Fallback Guardrail] Bypassing optimization blocks to protect deployment speed. Executing tests immediately."
         )

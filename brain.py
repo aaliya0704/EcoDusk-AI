@@ -33,9 +33,9 @@ def train_carbon_predictor():
     # 3. Initialize and train a localized Random Forest Regressor Model
     # FIX: Reduced estimators to 50 for faster loads and lighter memory use without losing performance
     model = RandomForestRegressor(n_estimators=50, random_state=42)
-    print("🤖 EcoOps AI Engine: Training Machine Learning Model...")
+    print("EcoDusk AI Engine: Training Machine Learning Model...")
     model.fit(X, y)
-    print("✅ Training Complete! Model optimized successfully.")
+    print("Training Complete! Model optimized successfully.")
 
     return model
 
