@@ -1,6 +1,5 @@
 import os
 import sys
-import time
 from datetime import datetime
 import requests
 from dotenv import load_dotenv
@@ -51,7 +50,7 @@ def check_pipeline_clearance():
                 sys.exit(0)
 
     except Exception as e:
-        print(f"⚠️ [EcoDusk Core Offline] Connection failed to {BACKEND_URL} ({str(e)}).")
+        print(f"⚠️ [EcoDusk Core Offline] Could not reach the core engine ({type(e).__name__}).")
         print(
             "🚀 [Fallback Guardrail] Bypassing optimization blocks to protect deployment speed. Executing tests immediately."
         )
