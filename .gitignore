@@ -29,3 +29,18 @@ review_db_records.py
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Runtime data (databases and other local files)
+/data/
+
+# SQLite temporary side files
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Tool caches, coverage and backups
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.bundle
