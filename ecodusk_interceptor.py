@@ -1,22 +1,15 @@
-import os
 import sys
 from datetime import datetime
 import requests
-from dotenv import load_dotenv
-
-load_dotenv()
-
-# Read the backend address from the environment config
-# In GitHub Actions production, this will point to your hosted engine URL
-BACKEND_URL = os.getenv("ECOOPS_CORE_API_URL", "http://localhost:8000")
-
+import config  # central settings: the backend URL comes from here
 
 def check_pipeline_clearance():
     print("🌱 [EcoDusk CI Interceptor] Contacting AI Optimization Core Engine...")
 
     try:
         # 1. Fetch current live recommendation from our FastAPI backend
-        response = requests.get(f"{BACKEND_URL}/api/v1/ai-recommendation", timeout=10)
+        backend_url = config.get_backend_url()
+        response = requests.get(f"{backend_url}/api/v1/ai-recommendation", timeout=10)
 
         if response.status_code == 200:
             data = response.json()
@@ -48,6 +41,13 @@ def check_pipeline_clearance():
                     "🔄 [EcoDusk Simulation] Interceptor verification complete. Holding mechanism validated successfully."
                 )
                 sys.exit(0)
+
+    except config.ConfigError as e:
+        print(f"⚠️ [EcoDusk Config Error] {e}")
+        print(
+            "🚀 [Fallback Guardrail] Bypassing optimization blocks to protect deployment speed. Executing tests immediately."
+        )
+        sys.exit(0)
 
     except Exception as e:
         print(f"⚠️ [EcoDusk Core Offline] Could not reach the core engine ({type(e).__name__}).")
