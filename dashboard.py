@@ -1,14 +1,20 @@
-import os  # For reading environment configurations
 from datetime import datetime
 
 import altair as alt
 import classifier
+import config  # Central settings (backend URL)
 import database  # Permanent storage layer
-from dotenv import load_dotenv  # For loading the .env file
 import pandas as pd
 import requests
 import streamlit as st
 
+# Resolve the backend URL once, before anything else uses it. A bad setting
+# stops the page with a clear message instead of a raw error trace.
+try:
+    BACKEND_URL = config.get_backend_url()
+except config.ConfigError as config_error:
+    st.error(f"Configuration error: {config_error}")
+    st.stop()
 
 # Helper function 1-----------------------------------------------------------------------------------------------
 @st.cache_data(ttl=60)
@@ -16,12 +22,12 @@ def fetch_multi_cloud_summary():
     """Fetches multi-cloud aggregation metrics from FastAPI backend."""
     try:
         response = requests.get(
-            "http://127.0.0.1:8000/api/v1/multi-cloud-summary", timeout=5
+            f"{BACKEND_URL}/api/v1/multi-cloud-summary", timeout=5
         )
         if response.status_code == 200:
             return response.json()
-    except Exception as e:
-        st.warning(f"⚠️ Multi-Cloud API offline. Using cached state. ({e})")
+    except Exception:
+        st.warning("⚠️ Multi-Cloud API offline. Showing fallback demo data.")
 
     # Standard Fallback Data
     return {
@@ -58,12 +64,12 @@ def fetch_finops_recommendations():
     """Fetches AI FinOps and Carbon optimization recommendations from FastAPI."""
     try:
         response = requests.get(
-            "http://127.0.0.1:8000/api/v1/recommendations", timeout=5
+            f"{BACKEND_URL}/api/v1/recommendations", timeout=5
         )
         if response.status_code == 200:
             return response.json()
-    except Exception as e:
-        st.warning(f"⚠️ Recommendations API offline. Using cached state. ({e})")
+    except Exception:
+        st.warning("⚠️ Recommendations API offline. Showing fallback demo data.")
 
     # Standard Fallback Data
     return {
@@ -84,12 +90,6 @@ def fetch_finops_recommendations():
         ],
     }
 
-
-# Load environment variables
-load_dotenv()
-
-# Read backend URL securely from environment
-BACKEND_URL = os.getenv("ECOOPS_CORE_API_URL", "http://localhost:8000")
 
 st.set_page_config(page_title="EcoOps AI Dashboard", page_icon="🌱", layout="wide")
 
@@ -169,7 +169,7 @@ try:
 
 except Exception as e:
     st.error(
-        f"Could not connect to the EcoOps AI core server at {BACKEND_URL}. Please verify Uvicorn is running."
+        "Could not connect to the EcoDusk AI core server. Please verify Uvicorn is running and the backend URL setting is correct."
     )
 
 st.write("---")
