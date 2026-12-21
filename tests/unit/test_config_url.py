@@ -14,29 +14,6 @@ def test_new_variable_only(monkeypatch, recwarn):
     assert config.get_backend_url() == "http://example.test:9000" # returns a value -> if that value matches "http://example.test:9000" -> test passes
     assert len(recwarn) == 0  #len(recwarn) tells us how many warnings were collected.
 
-# Test 2 — Old environment variable still works
-def test_old_variable_only_works_and_warns(monkeypatch):
-    monkeypatch.setenv("ECOOPS_CORE_API_URL", "http://old.test:8000")
-    with pytest.warns(FutureWarning, match="deprecated"):
-        url = config.get_backend_url()
-    assert url == "http://old.test:8000"
-
-# Test 3 — Both variables exist, but their values differ
-def test_both_set_with_different_values_new_wins_and_warns(monkeypatch):
-    monkeypatch.setenv("ECODUSK_CORE_API_URL", "http://new.test:9000")
-    monkeypatch.setenv("ECOOPS_CORE_API_URL", "http://old.test:8000")
-    with pytest.warns(FutureWarning, match="Both"):
-        url = config.get_backend_url()
-    assert url == "http://new.test:9000"
-
-# Test 4 — Both variables have the same value
-def test_both_set_with_same_value_gives_no_warning(monkeypatch, recwarn):
-    monkeypatch.setenv("ECODUSK_CORE_API_URL", "http://same.test:8000")
-    monkeypatch.setenv("ECOOPS_CORE_API_URL", "http://same.test:8000/")
-    assert config.get_backend_url() == "http://same.test:8000"
-    assert len(recwarn) == 0
-
-
 def test_neither_variable_gives_the_default():
     assert config.get_backend_url() == "http://localhost:8000"
 
@@ -63,20 +40,6 @@ def test_invalid_new_variable_is_rejected(monkeypatch, bad_value):
     with pytest.raises(config.ConfigError):
         config.get_backend_url()
 
-
-def test_invalid_old_variable_is_rejected(monkeypatch):
-    monkeypatch.setenv("ECOOPS_CORE_API_URL", "ftp://x")
-    with pytest.raises(config.ConfigError):
-        config.get_backend_url()
-
-
-def test_empty_new_variable_does_not_fall_back_to_old(monkeypatch):
-    monkeypatch.setenv("ECODUSK_CORE_API_URL", "")
-    monkeypatch.setenv("ECOOPS_CORE_API_URL", "http://old.test:8000")
-    with pytest.raises(config.ConfigError):
-        config.get_backend_url()
-
-
 def test_error_message_does_not_contain_the_value(monkeypatch):
     monkeypatch.setenv("ECODUSK_CORE_API_URL", "http://user:secretpw@host")
     with pytest.raises(config.ConfigError) as exc_info:
@@ -84,3 +47,8 @@ def test_error_message_does_not_contain_the_value(monkeypatch):
     message = str(exc_info.value)
     assert "secretpw" not in message
     assert "http://user" not in message
+
+def test_old_variable_name_is_ignored(monkeypatch, recwarn):
+    monkeypatch.setenv("ECOOPS_CORE_API_URL", "http://old.test:8000")
+    assert config.get_backend_url() == "http://localhost:8000"
+    assert len(recwarn) == 0
