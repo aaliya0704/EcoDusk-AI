@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime 
 
 import altair as alt
 import classifier
@@ -22,15 +22,15 @@ def fetch_multi_cloud_summary():
     """Fetches multi-cloud aggregation metrics from FastAPI backend."""
     try:
         response = requests.get(
-            f"{BACKEND_URL}/api/v1/multi-cloud-summary", timeout=5
+            f"{BACKEND_URL}/api/v1/multi-cloud-summary", timeout=5 # the request waits for only 5 seconds for the FastAPI server to give the response
         )
-        if response.status_code == 200:
+        if response.status_code == 200:  # if the request is successful with status code 200 -> the JSON response given by the server is converted into a python dictionary
             return response.json()
-    except Exception:
+    except Exception: # if soe error occurs throughout this request-response process (such as: the backend might be unavailable or the request might time out.) -> that error is handled using the Exception handler
         st.warning("⚠️ Multi-Cloud API offline. Showing fallback demo data.")
 
-    # Standard Fallback Data
-    return {
+    # Standard Fallback Data -> displayed if the server fails to return the cloud summary
+    return {  # if an exeption occurs -> this fallback data (cloud summary) is returned -> so that the dashboard displays something even if the backend is unavailable 
         "providers": {
             "AWS": {
                 "total_carbon_tons": 145.0,
@@ -62,8 +62,8 @@ def fetch_multi_cloud_summary():
 @st.cache_data(ttl=60)
 def fetch_finops_recommendations():
     """Fetches AI FinOps and Carbon optimization recommendations from FastAPI."""
-    try:
-        response = requests.get(
+    try: # requesting recommendations from the FastAPI serevr by sending a request for it to the backend url which specifies the address of that fastAPI server
+        response = requests.get( 
             f"{BACKEND_URL}/api/v1/recommendations", timeout=5
         )
         if response.status_code == 200:
@@ -71,7 +71,7 @@ def fetch_finops_recommendations():
     except Exception:
         st.warning("⚠️ Recommendations API offline. Showing fallback demo data.")
 
-    # Standard Fallback Data
+    # Standard Fallback Data -> these recommendations are returned if the server fails to return the actual carbon optimization recommendations
     return {
         "total_potential_savings_usd": 1058.00,
         "total_potential_carbon_saved_kg": 176.72,
@@ -91,7 +91,7 @@ def fetch_finops_recommendations():
     }
 
 
-st.set_page_config(page_title="EcoOps AI Dashboard", page_icon="🌱", layout="wide")
+st.set_page_config(page_title="EcoDusk AI Dashboard", page_icon="🌱", layout="wide")
 
 st.title("🌱 EcoDusk AI - Enterprise Sustainability Portal")
 st.markdown(
@@ -99,20 +99,20 @@ st.markdown(
 )
 st.write("---")
 
-col1, col2, col3 = st.columns(3)
+col1, col2, col3 = st.columns(3) # creating placeholders for 3 columns 
 
-backend_online = False
-savings_pct = 0.0
-best_hour = 0
+backend_online = False 
+savings_pct = 0.0 # stores the calaulated carbon saving percentages
+best_hour = 0 # stores the recommended hour for running a task
 
 try:
-    # 1. Fetch current live telemetry using secure environment routing
+    # 1. Requsiing the current grid carbon intensity from the server whose address is specified in the backend url
     grid_response = requests.get(
-        f"{BACKEND_URL}/api/v1/grid-status"
+        f"{BACKEND_URL}/api/v1/grid-status" # here the requested endpoint is /api/v1/grid-status -> so now as soons as FastAPI receives this request -> it runs the function that is associated to this endpoint 
     ).json()  # Relates to the 2nd endpoint
     current_intensity = grid_response["carbon_intensity"]
 
-    # 2. Pass the real-world intensity directly using environment routing
+    # 2. Requesting the AI recommendation 
     ai_response = requests.get(  # Relates to the 3rd endpoint
         f"{BACKEND_URL}/api/v1/ai-recommendation?current_live_intensity={current_intensity}"
     ).json()
@@ -125,7 +125,7 @@ try:
     )
     backend_online = True
 
-    with col1:
+    with col1: # actually filling up the column placeholders 
         st.metric(
             label="Current Grid Carbon Intensity",
             value=f"{current_intensity} gCO2/kWh",
@@ -207,13 +207,13 @@ with st.form("task_scheduler_form"):
                 final_savings = (
                     0.0 if classification == "Mission-Critical" else savings_pct
                 )
-                final_run_hour = (
+                final_run_hour = ( # If the task is mission-critical, use the current hour.
                     datetime.now().hour
                     if classification == "Mission-Critical"
-                    else best_hour
-                )
+                    else best_hour # Otherwise, use the recommended hour from the backend
+                ) # The reasoning is that mission-critical work should not be delayed just to wait for a cleaner electricity period.
 
-                database.log_task(
+                database.log_task( # saving the user entered task in the task_logs database using the log_task()
                     task_name,
                     developer_group,
                     classification,

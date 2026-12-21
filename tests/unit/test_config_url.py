@@ -4,13 +4,14 @@ import pytest
 
 import config
 
-# we are checking if config.py is behaving correctly through these tests:
+# We are testing whether the functions in config.py behave correctly when different backend URL configurations are provided.
 
 # Test 1 — New environment variable only
 def test_new_variable_only(monkeypatch, recwarn):
     monkeypatch.setenv("ECODUSK_CORE_API_URL", "http://example.test:9000/") # temporarily setting the environment variable ECODUSK_CORE_API_URL to  "http://example.test:9000/" using monkeypatch.
     # once the test finishes monkeypatch restores the original env variables 
-    assert config.get_backend_url() == "http://example.test:9000" # Calls the actual function from config.py -> reads the env variable we prepared ECODUSK_CORE_API_URL and returns a value -> if that value matches "http://example.test:9000" -> test passes
+    # passing this variable name abd the set url to the backend_url() -> this function further calls the validate_url() to validate the set url
+    assert config.get_backend_url() == "http://example.test:9000" # returns a value -> if that value matches "http://example.test:9000" -> test passes
     assert len(recwarn) == 0  #len(recwarn) tells us how many warnings were collected.
 
 # Test 2 — Old environment variable still works
