@@ -31,7 +31,7 @@ jobs:
       - name: Execute EcoDusk Green Interceptor Gate
         env:
           # Pass configuration endpoints securely into the GitHub Runner environment context
-          ECOOPS_CORE_API_URL: ${{ secrets.ECOOPS_CORE_API_URL || 'http://localhost:8000' }}
+          ECODUSK_CORE_API_URL: ${{ secrets.ECODUSK_CORE_API_URL || 'http://localhost:8000' }}
         run: |
           python ecodusk_interceptor.py
 
