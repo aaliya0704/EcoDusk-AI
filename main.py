@@ -204,8 +204,8 @@ async def get_optimization_recommendations():
     """
     recs = finops_analyzer.analyze_resources()  # here main.py is calling the finops_analyzer.analyze_resources() from finops_engine.py
 
-    total_savings_usd = sum(r["monthly_savings_usd"] for r in recs)
-    total_carbon_saved_kg = sum(r["monthly_carbon_saved_kg"] for r in recs)
+    total_savings_usd = round(sum(r["monthly_savings_usd"] for r in recs), 2)
+    total_carbon_saved_kg = round(sum(r["monthly_carbon_saved_kg"] for r in recs), 2)
 
     return {
         "status": "success",

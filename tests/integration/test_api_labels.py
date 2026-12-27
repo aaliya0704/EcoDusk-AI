@@ -23,3 +23,12 @@ def test_recommendations_docstring_does_not_claim_ai():
     doc = main.get_optimization_recommendations.__doc__
     assert "AI-generated" not in doc
     assert "simulated" in doc.lower()
+
+def test_recommendation_totals_are_rounded_and_consistent():
+    body = client.get("/api/v1/recommendations").json()
+    recs = body["recommendations"]
+    assert body["total_recommendations"] == len(recs)
+    assert body["total_potential_savings_usd"] == round(body["total_potential_savings_usd"], 2)
+    assert body["total_potential_carbon_saved_kg"] == round(body["total_potential_carbon_saved_kg"], 2)
+    assert abs(body["total_potential_savings_usd"] - sum(r["monthly_savings_usd"] for r in recs)) < 0.01
+    assert abs(body["total_potential_carbon_saved_kg"] - sum(r["monthly_carbon_saved_kg"] for r in recs)) < 0.01
