@@ -4,6 +4,7 @@ import altair as alt
 import classifier
 import config  # Central settings (backend URL)
 import database  # Permanent storage layer
+from demo_data import FALLBACK_MULTI_CLOUD, FALLBACK_RECOMMENDATIONS  # Simulated demo data shown when the backend is down
 import pandas as pd
 import requests
 import streamlit as st
@@ -19,41 +20,19 @@ except config.ConfigError as config_error:
 # Helper function 1-----------------------------------------------------------------------------------------------
 @st.cache_data(ttl=60)
 def fetch_multi_cloud_summary():
-    """Fetches multi-cloud aggregation metrics from FastAPI backend."""
     try:
         response = requests.get(
             f"{BACKEND_URL}/api/v1/multi-cloud-summary", timeout=5 # the request waits for only 5 seconds for the FastAPI server to give the response
         )
         if response.status_code == 200:  # if the request is successful with status code 200 -> the JSON response given by the server is converted into a python dictionary
             return response.json()
-    except Exception: # if soe error occurs throughout this request-response process (such as: the backend might be unavailable or the request might time out.) -> that error is handled using the Exception handler
-        st.warning("⚠️ Multi-Cloud API offline. Showing fallback demo data.")
+        # The server answered, but with an error. Say so instead of silently showing demo data.
+        st.warning(f"⚠️ Multi-Cloud API returned an error (HTTP {response.status_code}). Showing fallback demo data.")
+    except Exception: # the backend might be unavailable or the request might time out
+        st.warning("⚠️ Multi-Cloud API unreachable. Showing fallback demo data.")
 
-    # Standard Fallback Data -> displayed if the server fails to return the cloud summary
-    return {  # if an exeption occurs -> this fallback data (cloud summary) is returned -> so that the dashboard displays something even if the backend is unavailable 
-        "providers": {
-            "AWS": {
-                "total_carbon_tons": 145.0,
-                "infrastructure_spend_usd": 4200.0,
-                "active_workloads": 12,
-            },
-            "Azure": {
-                "total_carbon_tons": 83.0,
-                "infrastructure_spend_usd": 2850.0,
-                "active_workloads": 8,
-            },
-            "GCP": {
-                "total_carbon_tons": 52.0,
-                "infrastructure_spend_usd": 1600.0,
-                "active_workloads": 5,
-            },
-        },
-        "aggregate_totals": {
-            "total_carbon_tons": 280.0,
-            "total_spend_usd": 8650.0,
-            "total_workloads": 25,
-        },
-    }
+    # Fallback demo data (simulated) -> shown if the backend is unreachable or returns an error
+    return FALLBACK_MULTI_CLOUD
 
 
 # Helper function 2------------------------------------------------------------------------------------------------------------
@@ -62,33 +41,18 @@ def fetch_multi_cloud_summary():
 @st.cache_data(ttl=60)
 def fetch_finops_recommendations():
     """Fetches AI FinOps and Carbon optimization recommendations from FastAPI."""
-    try: # requesting recommendations from the FastAPI serevr by sending a request for it to the backend url which specifies the address of that fastAPI server
-        response = requests.get( 
+    try: # requesting recommendations from the FastAPI server at the backend url
+        response = requests.get(
             f"{BACKEND_URL}/api/v1/recommendations", timeout=5
         )
         if response.status_code == 200:
             return response.json()
+        st.warning(f"⚠️ Recommendations API returned an error (HTTP {response.status_code}). Showing fallback demo data.")
     except Exception:
-        st.warning("⚠️ Recommendations API offline. Showing fallback demo data.")
+        st.warning("⚠️ Recommendations API unreachable. Showing fallback demo data.")
 
-    # Standard Fallback Data -> these recommendations are returned if the server fails to return the actual carbon optimization recommendations
-    return {
-        "total_potential_savings_usd": 1058.00,
-        "total_potential_carbon_saved_kg": 176.72,
-        "recommendations": [
-            {
-                "resource_id": "i-0a8f9c123b456789a",
-                "resource_name": "VM-prod-analytics-14",
-                "provider": "AWS",
-                "category": "Right-Sizing",
-                "issue_description": "Averaged only 5.8% CPU utilization over the last 30 days.",
-                "recommended_action": "Downsize instance from EC2 (t3.2xlarge) to a smaller instance family.",
-                "monthly_savings_usd": 208.0,
-                "monthly_carbon_saved_kg": 41.58,
-                "action_code": "DOWNSIZE_VM",
-            }
-        ],
-    }
+    # Fallback demo data (simulated) -> shown if the backend is unreachable or returns an error
+    return FALLBACK_RECOMMENDATIONS
 
 
 st.set_page_config(page_title="EcoDusk AI Dashboard", page_icon="🌱", layout="wide")
