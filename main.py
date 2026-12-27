@@ -156,10 +156,13 @@ CLOUD_PROVIDERS = {
 async def get_multi_cloud_summary():
     """
     Returns aggregated carbon emission and workload metrics broken down by Cloud Provider.
+
+    NOTE: these figures are hard-coded demo data, not real cloud telemetry.
     """
     # Simulated breakdown matching your target architecture metrics
     return {
         "status": "success",
+        "data_source": "simulated",
         "providers": {
             "AWS": {
                 "total_carbon_tons": 145.0,
@@ -194,7 +197,10 @@ finops_analyzer = FinOpsEngine()   # here we create the constructor of the FinOp
 @app.get("/api/v1/recommendations")
 async def get_optimization_recommendations():
     """
-    Returns AI-generated FinOps cost and carbon optimization recommendations.
+    Returns rule-based FinOps cost and carbon optimization recommendations.
+
+    NOTE: the resource data behind these recommendations is simulated, and the
+    savings are estimates from fixed rules, not from real cloud telemetry.
     """
     recs = finops_analyzer.analyze_resources()  # here main.py is calling the finops_analyzer.analyze_resources() from finops_engine.py
 
@@ -203,6 +209,7 @@ async def get_optimization_recommendations():
 
     return {
         "status": "success",
+        "data_source": "simulated",
         "total_recommendations": len(recs),
         "total_potential_savings_usd": total_savings_usd,
         "total_potential_carbon_saved_kg": total_carbon_saved_kg,
